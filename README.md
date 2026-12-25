@@ -6,8 +6,7 @@ the day starts:
 
 1. **Chore nudge** — today's zone from the weekly Home Maintenance rotation (pure day-of-week lookup, no external call).
 2. **Currently in Flight** — whatever Claude Code sessions have actually been touched in the last few days, pulled from a snapshot the precision-dispatch Routine writes each morning (see below). No separate tracker to maintain — it's current by construction, not by someone remembering to update a status field.
-3. **From the Pool** — a "don't forget" nudge for anything you've marked active in LinkHoard, plus one random "you might be interested in" pick from everything else. See below for how the active/inactive split works.
-4. **QuickSum picks** — two truly random saved summaries (title, author, one-sentence hook), pulled live via the `quicksum-remote` MCP server, to keep the reading queue alive.
+3. **QuickSum picks** — two truly random saved summaries (title, author, one-sentence hook), pulled live via the `quicksum-remote` MCP server, to keep the reading queue alive.
 
 No calendar, no weather, no full backlog dump — see "Explicitly ruled out" below.
 
@@ -24,7 +23,6 @@ cp .env.example .env
 | Variable | Purpose |
 |---|---|
 | `QUICKSUM_MCP_URL` / `QUICKSUM_MCP_COMMAND` | How to reach the quicksum-remote MCP server. Set the URL for an HTTP/SSE server, or the command for a local stdio process. Set exactly one. |
-| `LINKHOARD_API_URL` / `LINKHOARD_API_TOKEN` | LinkHoard's REST API (same one its PWA talks to) and its bearer token, for the "From the Pool" section. Left blank, that section is skipped rather than failing the send. |
 | `DAILY_BRIEF_QUICKSUM_PICKS` | How many random QuickSum picks, default 2. |
 | `DAILY_BRIEF_QUICKSUM_PICKS` | How many random QuickSum picks, default 2. |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_SECURE` | Outbound mail credentials. |
@@ -86,24 +84,6 @@ doesn't return one, it falls back to the first sentence of the full summary
 content, with a leading markdown `**Label:**` header (real content bodies
 consistently open with one) and any remaining bold/italic markers stripped
 so raw asterisks don't leak into the rendered email.
-
-## How the Pool section works
-
-LinkHoard already has the right shape for "toss something in, get reminded
-about it later": its `links` table, plus a reserved `pool-active` tag on the
-`tags` array (mirroring the existing `deep-read` tag pattern in
-linkhoard-pwa) for the handful of things you're actively committed to right
-now, as opposed to everything else in the hoard.
-
-- **Active** (`GET /api/links?tag=pool-active`): every tagged link, shown
-  every send, no cap or rotation — these are "don't forget," not "you might
-  enjoy," so hiding one on a given day would defeat the point.
-- **Pick**: one random link from everything else, excluding `archived`
-  links (already dealt with — resurfacing them as a discovery prompt would
-  be noise).
-
-If `LINKHOARD_API_URL` isn't set, the whole section is just skipped — this
-is a deployment state (not configured yet), not a failure.
 
 ## Design
 

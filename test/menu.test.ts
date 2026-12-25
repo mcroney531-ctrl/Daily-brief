@@ -29,7 +29,6 @@ beforeEach(() => {
 
 const sources = (menu: (d: Date) => Promise<import("../src/food.js").MenuSlice>) => ({
   quicksumPicks: async () => [{ id: "q1", title: "A Book", author: "An Author", hook: "" }],
-  pool: async () => ({ active: [{ id: "p1", url: "https://example.com", title: "Pool link" }], pick: null }),
   menu,
 });
 
@@ -39,7 +38,6 @@ test("network error → unavailable, other sections still built, warning logged"
   const brief = await buildBrief(DATE, sources((d) => food.getMenuSliceSafe(d, deps(failing))) as never);
   assert.equal(brief.menu.status, "unavailable");
   assert.equal(brief.quicksumPicks.length, 1);
-  assert.equal(brief.pool.active.length, 1);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /^::warning title=Daily Brief menu unavailable::TypeError: fetch failed/);
 });
@@ -125,7 +123,7 @@ test("rendered email: unavailable wording differs from empty; other sections ren
   assert.ok(text.includes(render.MENU_UNAVAILABLE_TEXT));
   assert.ok(!text.includes(render.MENU_EMPTY_TEXT));
   assert.ok(html.includes("Menu unavailable today"));
-  assert.ok(text.includes("A Book") && text.includes("Pool link"), "other sections still present");
+  assert.ok(text.includes("A Book") && text.includes("Currently in Flight"), "other sections still present");
 
   const emptyText = render.renderBriefText(empty);
   assert.ok(emptyText.includes(render.MENU_EMPTY_TEXT));
