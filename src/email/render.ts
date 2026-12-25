@@ -1,6 +1,5 @@
 import type { InFlightItem } from "../inFlight.js";
 import type { QuicksumPick } from "../mcp/quicksum.js";
-import type { LinkhoardLink, PoolSlice } from "../linkhoard.js";
 import type { MenuSlice } from "../food.js";
 import { getTodaysChores, getChoreNudgeText, DAILY_MAINTENANCE } from "../chores.js";
 
@@ -8,7 +7,6 @@ export interface BriefData {
   date: Date;
   inFlight: InFlightItem[];
   quicksumPicks: QuicksumPick[];
-  pool: PoolSlice;
   menu: MenuSlice;
 }
 
@@ -104,92 +102,6 @@ function menuBody(menu: MenuSlice): string {
   return `${groups}${covered}`;
 }
 
-function poolLinkTitle(link: LinkhoardLink): string {
-  return link.title || link.url;
-}
-
-// Active pool items get the same visual weight/voice as the chore nudge —
-// a commitment, not content to browse. One line per item in a single box.
-function poolActiveCallout(active: LinkhoardLink[]): string {
-  if (active.length === 0) return "";
-  const lines = active
-    .map(
-      (link) =>
-        `<div style="font-family:'Alata',Helvetica,Arial,sans-serif; font-size:14px; color:#090f1f; line-height:1.6;">Don't forget to check out <strong>${escapeHtml(poolLinkTitle(link))}</strong>.</div>`
-    )
-    .join("");
-  return `
-          <tr>
-            <td style="background:#ffffff; padding:12px 22px 0;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-                <tr>
-                  <td style="background:#d3d9de; border-radius:12px; padding:14px 16px;">
-                    ${lines}
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>`;
-}
-
-// A handful of fixed dot positions layered under the linear gradient —
-// static (no JS/animation available in email), but reads as a starfield.
-// Colors sampled directly from LinkHoard's own app header.
-//
-// Gmail (web, iOS, Android — confirmed against a real send) doesn't
-// support CSS gradients as background-image at all and silently drops
-// the whole declaration, so without a solid background-color fallback
-// the card rendered plain white with invisible white-on-white text.
-// This is pure enhancement now — clients that honor it get the gradient
-// layered on top of the flat navy fallback (#272e7e, GALAXY_FALLBACK_BG
-// below), everyone else just sees the solid color.
-const GALAXY_FALLBACK_BG = "#272e7e";
-const GALAXY_BACKGROUND = [
-  "radial-gradient(circle at 15% 20%, rgba(255,255,255,0.55) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 75% 15%, rgba(255,255,255,0.45) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 40% 10%, rgba(255,255,255,0.35) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 90% 55%, rgba(255,255,255,0.4) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 25% 70%, rgba(255,255,255,0.3) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 60% 85%, rgba(255,255,255,0.45) 1px, transparent 1.6px)",
-  "radial-gradient(circle at 85% 90%, rgba(255,255,255,0.3) 1px, transparent 1.6px)",
-  "linear-gradient(135deg, #150f3d 0%, #1c2f6b 45%, #2e3aa0 75%, #3d3fae 100%)",
-].join(",");
-
-// The one random pick gets LinkHoard's own header treatment (deep-space
-// gradient + icon) lifted wholesale — a deliberate break from the rest of
-// the brief's neutral palette, since this is the one section pulling
-// straight from that app rather than being about the day itself.
-function poolGalaxyCard(pick: LinkhoardLink, iconSrc: string): string {
-  return `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin-top:16px;">
-    <tr>
-      <td style="background:#ffffff; border-radius:18px; padding:4px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-          <tr>
-            <td bgcolor="${GALAXY_FALLBACK_BG}" style="background-color:${GALAXY_FALLBACK_BG}; background-image:${GALAXY_BACKGROUND}; border-radius:15px; padding:20px 20px 22px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin-bottom:14px;">
-                <tr>
-                  <td style="padding-right:8px; vertical-align:middle;">
-                    <img src="${escapeHtml(iconSrc)}" width="22" height="22" alt="" style="display:block; border-radius:6px; box-shadow:0 0 0 1px rgba(255,255,255,0.2);">
-                  </td>
-                  <td style="vertical-align:middle;">
-                    <div style="font-family:'DM Mono',SFMono-Regular,Consolas,monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.65);">From the Pool</div>
-                  </td>
-                </tr>
-              </table>
-              <div style="font-family:'DM Mono',SFMono-Regular,Consolas,monospace; font-size:10px; letter-spacing:0.05em; text-transform:uppercase; color:rgba(255,255,255,0.55); margin-bottom:5px;">You might be interested in</div>
-              <div style="font-family:'Alata',Helvetica,Arial,sans-serif; font-size:15px; font-weight:700; line-height:1.35; margin-bottom:8px;">
-                <a href="${escapeHtml(pick.url)}" style="color:#ffffff; text-decoration:underline; text-decoration-color:rgba(255,255,255,0.5);">${escapeHtml(poolLinkTitle(pick))}</a>
-              </div>
-              ${pick.description ? `<div style="font-family:'Alata',Helvetica,Arial,sans-serif; font-size:14px; color:rgba(255,255,255,0.82); line-height:1.5;">${escapeHtml(pick.description)}</div>` : ""}
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>`;
-}
-
 function sectionCard(eyebrow: string, innerHtml: string): string {
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; margin-top:16px;">
@@ -237,7 +149,7 @@ function linkifyAndBreak(text: string): string {
 
 // A stripped-down alternate send: same header/branding as the normal brief,
 // but the body is just the plain-text capture from the "This Week" artifact
-// experiment — no menu, chores, pool, or quicksum sections. Swapped in via
+// experiment — no menu, chores, or quicksum sections. Swapped in via
 // getThisWeekSnapshot().active rather than replacing the normal template.
 export function renderThisWeekOnlyHtml(date: Date, text: string): string {
   return `<!doctype html>
@@ -281,25 +193,13 @@ export function renderThisWeekOnlyText(date: Date, text: string): string {
   return `This Week — ${formatDate(date)}\n\n${text}`;
 }
 
-export interface RenderOptions {
-  // "cid:linkhoard-icon" by default, matching the attachment send.ts wires
-  // up — overridable so the local preview script (which never goes through
-  // nodemailer) can pass a data URI instead, since a browser will render
-  // that fine but Gmail strips inline data URIs from received mail.
-  poolIconSrc?: string;
-}
-
-export function renderBriefHtml(data: BriefData, opts: RenderOptions = {}): string {
-  const poolIconSrc = opts.poolIconSrc ?? "cid:linkhoard-icon";
+export function renderBriefHtml(data: BriefData): string {
   const { zone, tasks } = getTodaysChores(data.date);
   const inFlightBodyHtml = inFlightBody(data.inFlight);
 
   const quicksumBody = data.quicksumPicks.length
     ? data.quicksumPicks.map(quicksumCard).join("")
     : `<div style="font-family:'Alata',Helvetica,Arial,sans-serif; font-size:14px; color:#808080;">Reading queue is empty — add something to QuickSum.</div>`;
-
-  const poolActiveHtml = poolActiveCallout(data.pool.active);
-  const poolPickHtml = data.pool.pick ? poolGalaxyCard(data.pool.pick, poolIconSrc) : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -345,7 +245,6 @@ export function renderBriefHtml(data: BriefData, opts: RenderOptions = {}): stri
               </table>
             </td>
           </tr>
-          ${poolActiveHtml}
           <!-- Closes the white "today" block so it ends on a rounded edge
                rather than a hard seam against the gray below. -->
           <tr><td style="background:#ffffff; border-radius:0 0 16px 16px; height:16px; line-height:16px; font-size:0;">&nbsp;</td></tr>
@@ -353,7 +252,6 @@ export function renderBriefHtml(data: BriefData, opts: RenderOptions = {}): stri
           <tr>
             <td style="background:#d3d9de; padding:0 22px 22px;">
               ${sectionCard("Currently in Flight", inFlightBodyHtml)}
-              ${poolPickHtml}
               ${sectionCard("QuickSum Picks", quicksumBody)}
 
               <div style="text-align:center; font-family:'DM Mono',SFMono-Regular,Consolas,monospace; font-size:10px; letter-spacing:0.05em; color:#999999; margin-top:20px;">
@@ -390,9 +288,6 @@ export function renderBriefText(data: BriefData): string {
   lines.push("");
 
   lines.push(getChoreNudgeText(data.date));
-  for (const link of data.pool.active) {
-    lines.push(`Don't forget to check out ${poolLinkTitle(link)}.`);
-  }
   lines.push("");
 
   lines.push("Currently in Flight");
@@ -405,13 +300,6 @@ export function renderBriefText(data: BriefData): string {
     }
   }
   lines.push("");
-
-  if (data.pool.pick) {
-    lines.push("From the Pool");
-    lines.push(`  You might be interested in: ${poolLinkTitle(data.pool.pick)}`);
-    if (data.pool.pick.description) lines.push(`    ${data.pool.pick.description}`);
-    lines.push("");
-  }
 
   lines.push("QuickSum Picks");
   if (data.quicksumPicks.length === 0) {
